@@ -7,8 +7,8 @@ const local = d => new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice
 const dataBR = iso => new Date(iso.length > 10 ? iso : iso + "T12:00").toLocaleDateString("pt-BR", { weekday: "short", day: "numeric", month: "short" });
 
 /* ---------- dados neste aparelho ---------- */
-const vazio = () => ({ cfg: { nome: "", app: "Meu Dia", tema: "claro", letra: "normal", parado: false, ouvir: false, voz: "", vel: 1, tel: "", url: "", chave: "", alergias: [], alergiasOk: false, outra: "", pronto: false }, eps: {}, humor: {}, pele: {}, diario: [], vistos: {}, dificil: "", atual: "", atualEm: "" });
-const juntar = d => { const b = vazio(), r = { ...b, ...d, cfg: { ...b.cfg, ...(d && d.cfg) } }; if (r.cfg.app === "Meu Episódio") r.cfg.app = "Meu Dia"; if (!["claro", "noite", "rosa"].includes(r.cfg.tema)) r.cfg.tema = "claro"; return r; };
+const vazio = () => ({ cfg: { nome: "", app: "Meu Dia", tema: "claro", letra: "normal", parado: false, ouvir: false, voz: "", vel: 1, tel: "", alergias: [], alergiasOk: false, outra: "", pronto: false }, eps: {}, humor: {}, pele: {}, diario: [], vistos: {}, dificil: "", atual: "", atualEm: "" });
+const juntar = d => { const b = vazio(), r = { ...b, ...d, cfg: { ...b.cfg, ...(d && d.cfg) } }; if (r.cfg.app === "Meu Episódio") r.cfg.app = "Meu Dia"; if (!["claro", "noite", "rosa"].includes(r.cfg.tema)) r.cfg.tema = "claro"; delete r.cfg.url; delete r.cfg.chave; return r; };
 let gravou = true, st = vazio();
 try { st = juntar(JSON.parse(localStorage.getItem(CHAVE) || localStorage.getItem("meu-episodio-v1") || "{}")); } catch { gravou = false; }
 function salvar() { try { localStorage.setItem(CHAVE, JSON.stringify(st)); gravou = true; } catch { gravou = false; } }
@@ -41,15 +41,6 @@ function falar(texto, fim) {
 }
 document.addEventListener("visibilitychange", () => { if (document.hidden && falando) { calar(); botaoOuvir(); } });
 
-/* ---------- avisos ao pai (sempre visíveis para ela) ---------- */
-async function avisarPai(tipo, extra) {
-  if (!st.cfg.url) return "sem";
-  const c = new AbortController(), t = setTimeout(() => c.abort(), 15000);
-  try {
-    const r = await fetch(st.cfg.url, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ chave: st.cfg.chave, tipo, ...extra }), signal: c.signal });
-    const j = await r.json(); return j.ok === true ? "ok" : "erro";
-  } catch { return "erro"; } finally { clearTimeout(t); }
-}
 /* Só sinais de risco à vida. O texto do diário nunca é enviado. */
 const RISCO = [/\b(quero|queria|vontade de) (morrer(?! de (rir|vergonha|amor|fome|calor|fofura))|sumir|desaparecer)\b/, /\bme (machuquei|cortei|feri) de proposito/, /\b(vou|queria|quero|vontade de|penso em|pensei em|pensando em) me (matar|machucar|cortar|ferir)/, /\bme matar\b/, /suicid/, /\b(tirar|acabar com|por fim (a|na)) (a )?minha (propria )?vida/, /\bnao (quero|queria|aguento|consigo) (mais )?(viver|existir|estar viva)/, /\bvontade de nao existir/, /\b(melhor|seria melhor) (se eu )?(morrer|morresse|nao existir|nao existisse)/];
 const temRisco = t => { const x = t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""); return RISCO.some(r => r.test(x)); };
@@ -117,7 +108,7 @@ const RESP = { Tranquila: "Que bom! Guarda esse momento.", Animada: "Oba! Aprove
 const TEMAS = [["claro", "Claro", "#F2F6FF", "#1C1B33"], ["rosa", "Rosa", "#FFF0F5", "#4A1230"], ["noite", "Noite", "#15172E", "#F3F3FF"]];
 const cores = () => `<div class="cores">${TEMAS.map(([k, n, c, t]) => `<button style="--c:${c};--t:${t}" data-a="tema" data-v="${k}" aria-pressed="${st.cfg.tema === k}">${n}</button>`).join("")}</div>`;
 const T = {};
-T.inicio = () => { $("#app").innerHTML = `<div class="casca"><main class="miolo entrada-app" tabindex="-1">${lumi("grande")}<h1>Oi! Eu sou a Lumi.</h1><p>Todo dia: um pouquinho de fé, um vídeo e algo legal pra fazer.</p><label class="campo">Como quer ser chamada?<input type="text" id="nome" maxlength="30" autocomplete="off"></label><h2>Você prefere...</h2><div class="dois"><button data-a="modo" data-v="1" aria-pressed="false"><span>🎧</span>Ouvir</button><button data-a="modo" data-v="0" aria-pressed="true"><span>👀</span>Ler</button></div><h2>Sua cor</h2>${cores()}<div class="nota"><h2>Nosso combinado</h2><ul><li>🔒 Seu diário não é enviado a ninguém.</li><li>💌 O resumo da semana, você vê e você envia.</li><li>🛟 Se o diário mostrar perigo pra sua vida, eu abro a tela de ajuda. Se o aviso estiver ligado, seu pai recebe um pedido pra ficar com você, sem o texto. E você vai saber.</li></ul></div><button class="btn" data-a="comecar">Combinado! Começar</button></main></div>`; };
+T.inicio = () => { $("#app").innerHTML = `<div class="casca"><main class="miolo entrada-app" tabindex="-1">${lumi("grande")}<h1>Oi! Eu sou a Lumi.</h1><p>Todo dia: um pouquinho de fé, um vídeo e algo legal pra fazer.</p><label class="campo">Como quer ser chamada?<input type="text" id="nome" maxlength="30" autocomplete="off"></label><h2>Você prefere...</h2><div class="dois"><button data-a="modo" data-v="1" aria-pressed="false"><span>🎧</span>Ouvir</button><button data-a="modo" data-v="0" aria-pressed="true"><span>👀</span>Ler</button></div><h2>Sua cor</h2>${cores()}<div class="nota"><h2>Nosso combinado</h2><ul><li>🔒 Seu diário não é enviado a ninguém.</li><li>💌 O resumo da semana, você vê e você envia.</li><li>🛟 Se o diário mostrar perigo pra sua vida, eu abro a tela de ajuda, com botões pra chamar seu pai.</li></ul></div><button class="btn" data-a="comecar">Combinado! Começar</button></main></div>`; };
 
 T.hoje = () => {
   const e = atual(), p = prog(e.id), h = st.humor[hoje()], l = leve(), prox = l ? "leve" : !p.devo ? "fe" : !p.estudo ? "aprender" : "curtir";
@@ -146,15 +137,14 @@ T.respirar = () => casca(`<div class="miolo centro">${volta("cuidar")}<div class
 
 let rascunho = "";
 T.diario = () => casca(`<div class="miolo"><h1>Meu diário</h1><p>Não é enviado a ninguém. <a href="#combinado">Nosso combinado</a></p><textarea id="nota" aria-label="Escreva aqui" placeholder="Pode ser uma palavra só. Ou toque no microfone do teclado e fale!">${esc(rascunho)}</textarea><button class="btn" data-a="guardar">Guardar</button>${st.diario.map(d => `<article class="entrada"><time>${dataBR(d.em)}</time><p>${esc(d.texto)}</p><button class="mini" data-a="apagar" data-v="${d.id}">Apagar</button></article>`).join("")}</div>`, "diario");
-T.combinado = () => casca(`<div class="miolo">${volta("diario")}<h1>Nosso combinado</h1><ul class="regras"><li>🔒 O diário fica neste aparelho. Quem abrir este navegador consegue ver, então use a senha da tela.</li><li>💌 O resumo da semana tem só humor e dias feitos. Você envia.</li><li>🛟 Palavras de perigo pra sua vida abrem a ajuda. ${st.cfg.url ? "O aviso está ligado: seu pai recebe um pedido pra ficar com você, sem o texto." : "O aviso automático ainda não está ligado."}</li><li>🤝 Eu posso errar. Precisou? Chame alguém, não espere por mim.</li></ul></div>`, "diario");
+T.combinado = () => casca(`<div class="miolo">${volta("diario")}<h1>Nosso combinado</h1><ul class="regras"><li>🔒 O diário fica neste aparelho. Quem abrir este navegador consegue ver, então use a senha da tela.</li><li>💌 O resumo da semana tem só humor e dias feitos. Você envia.</li><li>🛟 Palavras de perigo pra sua vida abrem a tela de ajuda. Eu não aviso ninguém sozinha: é você quem toca pra chamar.</li><li>🤝 Eu posso errar. Precisou? Chame alguém, não espere por mim.</li></ul></div>`, "diario");
 
-let estadoAviso = "", motivoAjuda = "";
+let motivoAjuda = "";
 T.ajuda = () => {
   $("#aviso").classList.remove("on"); const t = st.cfg.tel.replace(/\D/g, ""), z = t.length <= 11 ? "55" + t : t;
-  const msg = { ok: "Seu pai foi avisado por e-mail. Ligue também: ele pode demorar a ver.", enviando: "Avisando seu pai...", erro: "Não consegui confirmar o aviso. Ligue ou chame alguém de casa.", sem: "O aviso por e-mail não está ligado. Ligue ou chame alguém de casa." }[estadoAviso];
-  casca(`<div class="miolo">${volta("hoje")}<h1>${motivoAjuda ? "Você não precisa carregar isso sozinha" : "Que bom que você veio aqui"}</h1><p>${motivoAjuda ? "Guardei sua anotação. Ela mostra que hoje pode estar muito difícil. Se entendi errado, tudo bem. Sua vida é preciosa, e alguém precisa saber agora." : "Chame alguém para ficar com você. Não precisa explicar tudo."}</p>${msg ? `<p class="nota" role="status">${msg}</p>` : ""}
+  casca(`<div class="miolo">${volta("hoje")}<h1>${motivoAjuda ? "Você não precisa carregar isso sozinha" : "Que bom que você veio aqui"}</h1><p>${motivoAjuda ? "Guardei sua anotação. Ela mostra que hoje pode estar muito difícil. Se entendi errado, tudo bem. Sua vida é preciosa, e alguém precisa saber agora." : "Chame alguém para ficar com você. Não precisa explicar tudo."}</p>
   ${t ? `<a class="btn" href="tel:+${z}">Ligar para meu pai</a><a class="btn sec" href="https://wa.me/${z}?text=${encodeURIComponent("Pai, preciso de você agora. Pode vir ficar comigo?")}" target="_blank" rel="noopener">WhatsApp do meu pai</a>` : '<p class="nota">Falta cadastrar o telefone do seu pai. <a href="#ajustes">Cadastrar</a></p>'}
-  ${st.cfg.url && !["ok", "enviando"].includes(estadoAviso) ? '<button class="btn sec" data-a="avisar">Avisar meu pai por e-mail</button>' : ""}<button class="btn sec" data-a="frase" data-v="pede">Mostrar “preciso de você” na tela</button>
+  <button class="btn sec" data-a="frase" data-v="pede">Mostrar “preciso de você” na tela</button>
   <section class="painel"><h2>Não se sente segura agora?</h2><p>Se pensa em se machucar ou em não viver mais, vá para perto de um adulto e ligue:</p><a class="btn" href="tel:192">192, emergência</a><a class="btn sec" href="tel:188">188, CVV, 24 horas</a><p class="mini-t">Prefere escrever? O <a href="https://cvv.org.br" target="_blank" rel="noopener">CVV tem chat</a>.</p></section></div>`, "");
 };
 const semana = () => Array.from({ length: 7 }, (_, i) => local(new Date(Date.now() - (6 - i) * 864e5)));
@@ -164,8 +154,8 @@ const marca = (g, t) => `<label class="marcar"><input type="checkbox" data-g="${
 T.ajustes = () => casca(`<div class="miolo">${volta("hoje")}<h1>Ajustes</h1><label class="campo">Meu nome<input type="text" data-g="nome" maxlength="30" value="${esc(st.cfg.nome)}"></label>
   <h2 class="sec">Voz</h2>${marca("ouvir", "Ler em voz alta sozinho")}<div class="chips">${[[.8, "Devagar"], [1, "Normal"], [1.2, "Rápida"]].map(([v, n]) => `<button data-a="vel" data-v="${v}" aria-pressed="${st.cfg.vel === v}">${n}</button>`).join("")}</div>${vozes().length > 1 ? `<label class="campo">Escolher a voz<select data-g="voz"><option value="">Automática</option>${vozes().map(v => `<option value="${esc(v.voiceURI)}" ${st.cfg.voz === v.voiceURI ? "selected" : ""}>${esc(v.name)}</option>`).join("")}</select></label>` : ""}<button class="btn sec" data-a="testar-voz">Testar a voz</button>
   <h2 class="sec">Aparência</h2>${cores()}${marca("letra", "Letra maior")}${marca("parado", "Sem animações")}
-  <details><summary>Resumo da semana</summary><p>É só isto que vai para seu pai:</p><pre>${resumo()}</pre><button class="btn" data-a="resumo">Enviar o resumo</button></details>
-  <details><summary>Configurar com seu pai</summary><h3>Alergias</h3><div class="chips">${ALERG.map(x => `<button data-a="alergia" data-v="${x}" aria-pressed="${st.cfg.alergias.includes(x)}">${x === "trigo" ? "trigo e glúten" : x}</button>`).join("")}</div><label class="campo">Outras<input type="text" data-g="outra" maxlength="120" value="${esc(st.cfg.outra)}"></label>${marca("alergiasOk", "Conferimos a lista juntos")}<label class="campo">Celular do pai, com DDD<input type="tel" data-g="tel" value="${esc(st.cfg.tel)}"></label><label class="campo">Endereço do aviso por e-mail<input type="url" data-g="url" placeholder="Link do Google Apps Script" value="${esc(st.cfg.url)}"></label><label class="campo">Senha do aviso<input type="text" data-g="chave" autocomplete="off" value="${esc(st.cfg.chave)}"></label><button class="btn sec" data-a="teste">Enviar e-mail de teste</button></details>
+  <details><summary>Resumo da semana</summary><p>É só isto que vai para seu pai:</p><pre>${resumo()}</pre><button class="btn" data-a="resumo">Enviar pelo WhatsApp</button></details>
+  <details><summary>Configurar com seu pai</summary><h3>Alergias</h3><div class="chips">${ALERG.map(x => `<button data-a="alergia" data-v="${x}" aria-pressed="${st.cfg.alergias.includes(x)}">${x === "trigo" ? "trigo e glúten" : x}</button>`).join("")}</div><label class="campo">Outras<input type="text" data-g="outra" maxlength="120" value="${esc(st.cfg.outra)}"></label>${marca("alergiasOk", "Conferimos a lista juntos")}<label class="campo">Celular do pai, com DDD<input type="tel" data-g="tel" value="${esc(st.cfg.tel)}"></label></details>
   <details><summary>Levar para outro aparelho</summary><p>A cópia inclui o diário. Guarde num lugar seu.</p><button class="btn sec" data-a="exportar">Baixar cópia</button><label class="btn sec">Abrir uma cópia<input type="file" id="importar" accept="application/json,.json"></label></details></div>`, "");
 
 /* Página do pai: endereço do app + #revisao */
@@ -195,29 +185,27 @@ const A = {
   frase(v) { const t = v === "pede" ? "Preciso de você aqui comigo agora." : FRASES[v], d = document.createElement("button"), antes = document.activeElement; d.className = "telona"; d.innerHTML = `${t}<small>Toque para fechar</small>`; d.onclick = () => { calar(); d.remove(); antes?.focus?.(); }; document.body.append(d); d.focus(); if (st.cfg.ouvir) falar(t); },
   respirar(v, b) { limpar(); const c = $(".respira"), t = $("#resp"); b.textContent = "Recomeçar"; let n = 0; const ciclo = () => { if (n++ >= 6) { limpar(); c.className = "respira"; t.textContent = "Muito bem!"; return; } c.className = "respira in"; t.textContent = "Puxe"; if (st.cfg.ouvir) falar("Puxe"); timers.push(setTimeout(() => { c.className = "respira out"; t.textContent = "Solte"; if (st.cfg.ouvir) falar("Solte"); }, 4000)); }; ciclo(); timers.push(setInterval(ciclo, 10000)); },
   vel(v) { st.cfg.vel = +v; salvar(); apertar("vel", v); }, "testar-voz"() { falar("Oi! Eu sou a Lumi. Vamos juntas?"); },
-  async guardar() { const x = $("#nota").value.trim(); if (!x) return aviso("Escreva algo antes."); st.diario.unshift({ id: Date.now().toString(36), em: new Date().toISOString(), texto: x }); rascunho = ""; salvar();
+  guardar() { const x = $("#nota").value.trim(); if (!x) return aviso("Escreva algo antes."); st.diario.unshift({ id: Date.now().toString(36), em: new Date().toISOString(), texto: x }); rascunho = ""; salvar();
     if (!temRisco(x)) { render(); return aviso(gravou ? "Guardado!" : "O navegador não deixou guardar."); }
-    motivoAjuda = "diario"; estadoAviso = st.cfg.url ? "enviando" : "sem"; ir("ajuda"); if (st.cfg.url) { estadoAviso = await avisarPai("risco"); if (location.hash === "#ajuda") render(); } },
+    motivoAjuda = "diario"; ir("ajuda"); },
   apagar(v) { if (confirm("Apagar esta anotação? Não dá para desfazer.")) { st.diario = st.diario.filter(d => d.id !== v); salvar(); render(); } },
-  async avisar() { estadoAviso = "enviando"; render(); estadoAviso = await avisarPai("ajuda"); if (location.hash === "#ajuda") render(); },
-  async resumo(v, b) { const t = resumo(); if (st.cfg.url) { b.disabled = true; b.textContent = "Enviando..."; const r = await avisarPai("resumo", { texto: t }); b.disabled = false; b.textContent = "Enviar o resumo"; return aviso(r === "ok" ? "Resumo enviado." : "Não consegui confirmar o envio. Tente de novo."); } const n = st.cfg.tel.replace(/\D/g, ""); if (!n) return aviso("Cadastre o celular do seu pai logo abaixo."); window.open(`https://wa.me/${n.length <= 11 ? "55" + n : n}?text=${encodeURIComponent("Meu resumo da semana\n" + t)}`, "_blank", "noopener"); },
-  async teste(v, b) { if (!st.cfg.url) return aviso("Cole primeiro o endereço do aviso."); b.disabled = true; const r = await avisarPai("teste"); b.disabled = false; aviso(r === "ok" ? "Enviado. Confira o e-mail e o spam." : "Não funcionou. Confira o endereço e a senha."); },
+  resumo() { const n = st.cfg.tel.replace(/\D/g, ""); if (!n) return aviso("Cadastre o celular do seu pai logo abaixo."); window.open(`https://wa.me/${n.length <= 11 ? "55" + n : n}?text=${encodeURIComponent("Meu resumo da semana\n" + resumo())}`, "_blank", "noopener"); },
   alergia(v, b) { const a = st.cfg.alergias; a.includes(v) ? a.splice(a.indexOf(v), 1) : a.push(v); salvar(); b.setAttribute("aria-pressed", a.includes(v)); },
-  exportar() { const { url, chave, ...cfg } = st.cfg, u = URL.createObjectURL(new Blob([JSON.stringify({ ...st, cfg }, null, 1)], { type: "application/json" })), a = Object.assign(document.createElement("a"), { href: u, download: "meu-dia.json" }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 5000); }
+  exportar() { const u = URL.createObjectURL(new Blob([JSON.stringify(st, null, 1)], { type: "application/json" })), a = Object.assign(document.createElement("a"), { href: u, download: "meu-dia.json" }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 5000); }
 };
 document.addEventListener("click", e => { const b = e.target.closest("[data-a]"); if (b && A[b.dataset.a]) A[b.dataset.a](b.dataset.v, b); });
 document.addEventListener("input", e => { const t = e.target; if (t.id === "nota") rascunho = t.value;
   if (t.dataset.g) { const g = t.dataset.g; st.cfg[g] = g === "letra" ? (t.checked ? "grande" : "normal") : t.type === "checkbox" ? t.checked : t.value.trim(); salvar(); aparencia(); }
   if (t.dataset.c) { (st.pele[hoje()] ||= {})[t.dataset.c] = t.value; salvar(); } });
 document.addEventListener("change", async e => { if (e.target.id !== "importar" || !e.target.files[0]) return;
-  try { const d = JSON.parse(await e.target.files[0].text()); if (!d.cfg || !Array.isArray(d.diario) || !d.eps) throw 0; if (!confirm("Isto troca os dados deste aparelho pelos da cópia. Continuar?")) return; const { url, chave } = st.cfg; st = juntar(d); st.diario = st.diario.map((x, i) => ({ id: "i" + i + Date.now().toString(36), em: isNaN(Date.parse(x.em)) ? new Date().toISOString() : String(x.em), texto: String(x.texto || "") })); Object.assign(st.cfg, { url, chave, alergias: ALERG.filter(x => [].concat(st.cfg.alergias).includes(x)), tel: String(st.cfg.tel || ""), vel: [.8, 1, 1.2].includes(st.cfg.vel) ? st.cfg.vel : 1 }); salvar(); aparencia(); ir("hoje"); aviso("Cópia aberta."); } catch { aviso("Este arquivo não é uma cópia do app."); } });
+  try { const d = JSON.parse(await e.target.files[0].text()); if (!d.cfg || !Array.isArray(d.diario) || !d.eps) throw 0; if (!confirm("Isto troca os dados deste aparelho pelos da cópia. Continuar?")) return; st = juntar(d); st.diario = st.diario.map((x, i) => ({ id: "i" + i + Date.now().toString(36), em: isNaN(Date.parse(x.em)) ? new Date().toISOString() : String(x.em), texto: String(x.texto || "") })); Object.assign(st.cfg, { alergias: ALERG.filter(x => [].concat(st.cfg.alergias).includes(x)), tel: String(st.cfg.tel || ""), vel: [.8, 1, 1.2].includes(st.cfg.vel) ? st.cfg.vel : 1 }); salvar(); aparencia(); ir("hoje"); aviso("Cópia aberta."); } catch { aviso("Este arquivo não é uma cópia do app."); } });
 
 let ultima = "";
 function render() {
   limpar(); calar(); let r = location.hash.slice(1) || "hoje";
   if (r === "revisao") { ultima = r; return T.revisao(); }
   if (!st.cfg.pronto) r = "inicio"; else if (!T[r] || r === "inicio") r = "hoje";
-  if (r !== "ajuda") { estadoAviso = ""; motivoAjuda = ""; } if (r !== "story") S = null;
+  if (r !== "ajuda") motivoAjuda = ""; if (r !== "story") S = null;
   T[r](); if (r !== ultima && r !== "story") { scrollTo(0, 0); if (ultima) $("main")?.focus({ preventScroll: true }); } ultima = r;
 }
 /* Procura os meses em ordem e para no primeiro que ainda não existe. */
